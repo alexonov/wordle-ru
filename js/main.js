@@ -1,5 +1,4 @@
 document.addEventListener("DOMContentLoaded", () => {
-
     const colorCorrect = "rgb(83, 141, 78)";
     const colorPresent = "rgb(181, 159, 59)";
     const colorAbsent = "rgb(58, 58, 60)";
@@ -30,8 +29,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // as per https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises#creating_a_promise_around_an_old_callback_api
     const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-    // wait(0).then(()=>console.log('first')).then(() => wait(1000)).then(()=>console.log('waited'))
 
     let vocabulary = [];
     let targetWords = [];
@@ -155,9 +152,6 @@ document.addEventListener("DOMContentLoaded", () => {
         vocabulary = await loadFile('https://alexonov.github.io/wordle-ru/assets/words_5_letters.txt')
 
         keyWord = generateNewDailyWord();
-        // keyWord = 'такси';
-
-        // console.log(`pss.. the word in ${keyWord}`);
 
         createSquares();
 
@@ -172,20 +166,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // assigning onclick to keys
         for (let i = 0; i < keys.length; i++) {
-            keys[i].onclick = ({
-                target
-            }) => {
-
+            keys[i].onclick = ({ target }) => {
                 const letter = target.getAttribute("data-key");
-
                 handleNewLetter(letter);
             };
-
         }
 
         gameCurrentState = gameStates.progress;
+        loadStatistics();
         loadGame();
-        innitButtons();
+        initButtons();
         syncButtons();
     }
 
@@ -198,6 +188,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const btnDict = document.getElementById("dict");
         const btnStats = document.getElementById("dict");
 
+        // Dictionary button is always clickable
+        btnDict.style.pointerEvents = 'all';
+
+        // Results button only clickable after game ends
         if (gameCurrentState === gameStates.progress) {
             btnResult.style.pointerEvents = 'none';
             btnDict.style.pointerEvents = 'none';
@@ -207,13 +201,12 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    function innitButtons() {
+    function initButtons() {
         const btnResult = document.getElementById("result");
         const btnDict = document.getElementById("dict");
         const btnShare = document.getElementById("share-button");
         const closeButtons = document.querySelectorAll(".close-button");
 
-        // When the user clicks on the button, show spoiler free display
         btnResult.addEventListener("click", function () {
             if (spoilersShown) {
                 hideSpoilers();
@@ -268,14 +261,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function createSquares() {
         const gameBoard = document.getElementById("board");
-
         for (let index = 0; index < 30; index++) {
             let square = document.createElement("div");
             square.classList.add("square");
             square.classList.add("animate__animated");
             square.setAttribute("id", index + 1);
             gameBoard.appendChild(square);
-
         }
     }
 
@@ -284,10 +275,6 @@ document.addEventListener("DOMContentLoaded", () => {
             list.splice(index, 1);
         }
     }
-
-    // =============================================
-    // vocabulary
-    // =============================================
 
     async function loadFile(url) {
         try {
@@ -300,15 +287,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // function loadFile(url) {
-    //     fetch(url)
-    //         .then(response => response.text())
-    //         .then((data) => {
-    //             vocab = data.split('\n');
-    //             console.log(vocab);
-    //         })
-    // }
-
     function seedRandGenerator(a) {
         return function () {
             var t = a += 0x6D2B79F5;
@@ -319,26 +297,15 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function generateNewDailyWord() {
-        // chose new daily starting word
         let date = new Date();
         let seed = [date.getYear(), date.getMonth(), date.getDate() * 2].join('');
         let rand = seedRandGenerator(parseInt(seed));
         return targetWords[Math.floor(rand() * targetWords.length)];
     }
 
-    function generateNewWord() {
-        // chose new starting word
-        let randomIndex = Math.floor(Math.random() * targetWords.length);
-        return targetWords[randomIndex];
-    }
-
     function isValidWord(word) {
         return vocabulary.includes(word.toLowerCase());
     }
-
-    // =====================================================
-    // events
-    // =====================================================
 
     function handleNewLetter(letter) {
         if (letter === 'enter') {
@@ -360,17 +327,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (regex.test(letter) || letter === 'enter' || letter === 'backspace') {
             handleNewLetter(letter);
-
-        };
-
+        }
     }
 
-    // ===================================================
-    // guessing logic
-    // ===================================================
-
     function getLetterStates(word) {
-
         let states = [
             letterStates.absent,
             letterStates.absent,
@@ -379,19 +339,14 @@ document.addEventListener("DOMContentLoaded", () => {
             letterStates.absent
         ];
 
-        // here we store letters that were not guessed yet
-        // every time we have a green guess - it is removed
-        // need to make sure we don't count letter twice
         let notGuessedletters = keyWord.split('');
         let remainingIndexes = [];
         for (let i = 0; i < notGuessedletters.length; i++) {
             remainingIndexes.push(i);
-
         }
 
         let guessIndexes = [];
 
-        // first get all greens (to prevent counting twice)
         for (let i = 0; i < keyWord.length; i++) {
             if (word[i] === keyWord[i]) {
                 states[i] = letterStates.correct;
@@ -399,16 +354,11 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
 
-        // remove guesses lertters
         for (var i = guessIndexes.length - 1; i >= 0; i--) {
             notGuessedletters.splice(guessIndexes[i], 1);
             remainingIndexes.splice(guessIndexes[i], 1);
         }
 
-        // now get all yellows
-        // go through our guess and -
-        // 1. check if we already guessed the letter
-        // 2. check if that letter matched the remaining unguessed letters
         for (let i = 0; i < word.length; i++) {
             if (remainingIndexes.includes(i) && notGuessedletters.includes(word[i])) {
                 states[i] = letterStates.present;
@@ -421,10 +371,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function submitWord() {
-
         let word = currentWordArray.join('');
 
-        // if too short or if not a word
         if (word.length !== 5 || !isValidWord(word)) {
             shakeSquares();
             return;
@@ -435,10 +383,8 @@ document.addEventListener("DOMContentLoaded", () => {
         let wordStates = getLetterStates(word);
         guessedStateArray.push(wordStates);
 
-        // as per https://stackoverflow.com/questions/44955463/creating-a-promise-chain-in-a-for-loop
         let chain = wait(0);
 
-        // reveal squares
         for (let i = 0; i < currentWordArray.length; i++) {
             chain = chain.then(() => {
                 const id = (guessedWordsArray.length - 1) * 5 + i + 1;
@@ -466,11 +412,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 saveGame();
                 syncButtons();
-
-            })
+            });
 
         currentWordArray = []
-
     }
 
     function updateKeyboard() {
@@ -508,8 +452,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function gameWon() {
         let bounceInterval = 100;
-
         gameCurrentState = gameStates.won;
+
+        // Update statistics
+        const today = new Date().toDateString();
+        const guessCount = guessedWordsArray.length;
+
+        statistics.gamesPlayed++;
+        statistics.gamesWon++;
+        statistics.guessDistribution[guessCount]++;
+
+        if (statistics.lastPlayedDate !== today) {
+            statistics.currentStreak++;
+            statistics.maxStreak = Math.max(statistics.currentStreak, statistics.maxStreak);
+        }
+        statistics.lastPlayedDate = today;
+
+        saveStatistics();
 
         chain = wait(0);
         for (let i = 0; i < keyWord.length; i++) {
@@ -531,24 +490,36 @@ document.addEventListener("DOMContentLoaded", () => {
         window.alert(`Все пропало!\n (слово было: ${keyWord.toUpperCase()})`);
     }
 
+    function generateShareText(won) {
+        const emojiMap = {
+            [letterStates.absent]: '⬛',
+            [letterStates.present]: '🟨',
+            [letterStates.correct]: '🟩'
+        };
 
+        let shareText = `Вордл мол ${won ? guessedWordsArray.length : 'X'}/6\n\n`;
 
-    // ==============================================
-    // square behavior
-    // ==============================================
+        guessedStateArray.forEach(row => {
+            shareText += row.map(state => emojiMap[state]).join('') + '\n';
+        });
+
+        return shareText;
+    }
+
+    function showGameEndModal(won) {
+        const modal = document.getElementById('overlay');
+        const modalTitle = document.querySelector('.modal-title');
+        modalTitle.textContent = won ? 'Победа!' : `Слово было: ${keyWord.toUpperCase()}`;
+        showStatistics();
+    }
 
     function updateCurrentWord(letter) {
-
         if (currentWordArray && currentWordArray.length < 5) {
             currentWordArray.push(letter);
-
             const index = guessedWordsArray.length * 5 + currentWordArray.length
-
             const nextSquareElement = document.getElementById(String(index));
-
             nextSquareElement.style.borderColor = colorFilled;
             animateCSS(nextSquareElement, 'pulse');
-
             nextSquareElement.textContent = letter;
         }
     }
@@ -567,13 +538,11 @@ document.addEventListener("DOMContentLoaded", () => {
         currentWordArray.forEach((letter, index) => {
             const squareId = guessedWordsArray.length * 5 + index + 1;
             const squareElement = document.getElementById(String(squareId));
-            // squareElement.classList.add("animate__headShake");
             animateCSS(squareElement, 'headShake');
         })
     }
 
     function revealSquare(id, color, letter = null) {
-        // const squareId = (guessedWordsArray.length - 1) * 5 + index + 1;
         const squareElement = document.getElementById(String(id));
         animateCSS(squareElement, 'flipInX');
         squareElement.style.background = color;
@@ -590,14 +559,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const animateCSS = (node, animation, prefix = 'animate__') =>
-        // We create a Promise and return it
         new Promise((resolve, reject) => {
             const animationName = `${prefix}${animation}`;
-            // const node = document.querySelector(element);
-
             node.classList.add(`${prefix}animated`, animationName);
 
-            // When the animation ends, we clean the classes and resolve the Promise
             function handleAnimationEnd(event) {
                 event.stopPropagation();
                 node.classList.remove(`${prefix}animated`, animationName);
@@ -609,10 +574,20 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         });
 
+    function saveStatistics() {
+        try {
+            localStorage.setItem('wordleStats', JSON.stringify(statistics));
+        } catch { }
+    }
 
-    // ==============================================
-    // save load
-    // ==============================================
+    function loadStatistics() {
+        try {
+            const savedStats = localStorage.getItem('wordleStats');
+            if (savedStats) {
+                statistics = JSON.parse(savedStats);
+            }
+        } catch { }
+    }
 
     function restoreState(data) {
         currentWordArray = [];
@@ -630,7 +605,7 @@ document.addEventListener("DOMContentLoaded", () => {
             })
         })
         updateKeyboard();
-    };
+    }
 
     function loadGame() {
         let data;
@@ -645,7 +620,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (data != null && data.keyWord === keyWord) {
             restoreState(data);
         }
-    };
+    }
 
     function saveGame() {
         let guessedKeysMapArray = [...guessedKeysMap]
